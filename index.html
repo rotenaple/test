@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NationStates API Tester</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        #result {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+        button {
+            padding: 10px 15px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        .error {
+            color: red;
+        }
+        .loading {
+            color: #666;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <h1>NationStates API Tester</h1>
+    <p>This page tests your local NationStates API proxy at <code>http://localhost:5456</code></p>
+
+    <div>
+        <button id="testBtn">Test API Connection</button>
+        <span id="status"></span>
+    </div>
+
+    <h2>Response:</h2>
+    <div id="result">Click the button to test the API connection</div>
+
+    <script>
+        document.getElementById('testBtn').addEventListener('click', testAPI);
+
+        async function testAPI() {
+            const statusEl = document.getElementById('status');
+            const resultEl = document.getElementById('result');
+
+            statusEl.className = 'loading';
+            statusEl.textContent = 'Testing API connection...';
+            resultEl.textContent = '';
+
+            try {
+                // Make request to local API
+                const response = await fetch(
+                    'http://localhost:5456/api?' +
+                    new URLSearchParams({
+                        url: 'https://www.nationstates.net/cgi-bin/api.cgi?nation=testlandia',
+                        user_agent: 'rotenaplistan_useragent_test_github'
+                    })
+                );
+
+                if (!response.ok) {
+                    throw new Error(`API returned status ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+
+                statusEl.className = '';
+                statusEl.textContent = 'Success!';
+
+                // Format the response for display
+                resultEl.innerHTML = `
+                    <strong>Status:</strong> ${data.status}<br><br>
+                    <strong>Data:</strong><br>
+                    <pre>${JSON.stringify(data.data, null, 2)}</pre><br>
+                    <strong>Queue Status:</strong><br>
+                    <pre>${JSON.stringify(data.queue_status, null, 2)}</pre>
+                `;
+            } catch (error) {
+                statusEl.className = 'error';
+                statusEl.textContent = 'Error!';
+
+                let errorMessage = 'Failed to connect to local API.';
+                if (error.message) {
+                    errorMessage += '<br>' + error.message;
+                }
+
+                // Check if it's a CORS error (common with localhost)
+                if (error.message.includes('CORS') ||
+                    error.message.includes('localhost') ||
+                    error.message.includes('Network Error')) {
+                    errorMessage += '<br><br>This is likely because:';
+                    errorMessage += '<ol>';
+                    errorMessage += '<li>Your local API server is not running</li>';
+                    errorMessage += '<li>You need to install the browser extension to allow localhost requests</li>';
+                    errorMessage += '<li>You need to enable CORS in your local API</li>';
+                    errorMessage += '</ol>';
+                }
+
+                resultEl.innerHTML = `<div class="error">${errorMessage}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>
